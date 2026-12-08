@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import app from '../src/app.js';
 import env from '../src/config/env.js';
 import { analyzeResumeText } from '../src/services/geminiService.js';
@@ -19,12 +20,12 @@ before(
     })
 );
 
-after(
-  () =>
-    new Promise((resolve) => {
-      server.close(resolve);
-    })
-);
+after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+});
 
 describe('ApplyTrack API smoke & security checks', () => {
   it('GET /api/health returns 200 OK', async () => {

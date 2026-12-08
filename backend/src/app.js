@@ -35,7 +35,7 @@ const apiLimiter = rateLimit({
 app.use('/api', apiLimiter);
 
 app.get('/api/health', async (_req, res) => {
-  if (process.env.VERCEL && mongoose.connection.readyState !== 1) {
+  if (env.nodeEnv !== 'test' && mongoose.connection.readyState !== 1) {
     try {
       await connectDatabase();
     } catch {
@@ -61,13 +61,16 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-if (process.env.VERCEL) {
-  app.use('/api', async (_req, _res, next) => {
+if (env.nodeEnv !== 'test') {
+  app.use('/api', async (_req, res, next) => {
     try {
       await connectDatabase();
       next();
     } catch (err) {
-      next(err);
+      res.status(503).json({
+        success: false,
+        message: `Database unavailable: ${err.message}`,
+      });
     }
   });
 }
