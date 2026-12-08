@@ -8,6 +8,9 @@ import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 
 function signToken(userId) {
+  if (!env.jwtSecret) {
+    throw new ApiError(500, 'Server JWT_SECRET is not configured.');
+  }
   return jwt.sign({ id: userId }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
 }
 

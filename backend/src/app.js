@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import env from './config/env.js';
+import { connectDatabase } from './config/db.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import applicationRoutes from './routes/applicationRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -11,6 +12,7 @@ import reminderRoutes from './routes/reminderRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
@@ -32,7 +34,15 @@ const apiLimiter = rateLimit({
 
 app.use('/api', apiLimiter);
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  if (process.env.VERCEL && mongoose.connection.readyState !== 1) {
+    try {
+      await connectDatabase();
+    } catch {
+      // Report disconnected state in health payload below.
+    }
+  }
+
   const dbStateMap = {
     0: 'disconnected',
     1: 'connected',
@@ -45,10 +55,22 @@ app.get('/api/health', (_req, res) => {
     status: 'ok',
     service: 'applytrack-backend',
     database: dbStateMap[mongoose.connection.readyState] || 'unknown',
+    jwtConfigured: Boolean(env.jwtSecret),
     aiConfigured: Boolean(env.geminiApiKey && env.geminiApiKey !== 'your_gemini_api_key_here'),
     timestamp: new Date().toISOString(),
   });
 });
+
+if (process.env.VERCEL) {
+  app.use('/api', async (_req, _res, next) => {
+    try {
+      await connectDatabase();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+}
 
 app.use('/api/auth', authRoutes);
 app.use('/api/applications', applicationRoutes);

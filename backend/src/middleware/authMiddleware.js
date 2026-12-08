@@ -15,6 +15,10 @@ export const protect = asyncHandler(async (req, _res, next) => {
     throw new ApiError(401, 'Authentication token missing.');
   }
 
+  if (!env.jwtSecret) {
+    throw new ApiError(500, 'Server JWT_SECRET is not configured.');
+  }
+
   const decoded = jwt.verify(token, env.jwtSecret);
   const user = await User.findById(decoded.id).select('-password');
 

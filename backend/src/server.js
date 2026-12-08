@@ -2,7 +2,7 @@ import app from './app.js';
 import { connectDatabase } from './config/db.js';
 import env from './config/env.js';
 
-function startServer() {
+if (!process.env.VERCEL) {
   app.listen(env.port, () => {
     console.log(`ApplyTrack API listening on http://localhost:${env.port} (${env.nodeEnv})`);
   });
@@ -13,4 +13,4 @@ function startServer() {
   });
 }
 
-startServer();
+export default app;
